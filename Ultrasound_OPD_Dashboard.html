@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultrasound OPD Dashboard | Madinah Health Cluster</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .dashboard {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #003366 0%, #004d99 100%);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0, 51, 102, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-left h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header-left p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .header-right {
+            text-align: right;
+        }
+        
+        .header-right .date {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        .header-right .improvement-badge {
+            background: linear-gradient(135deg, #00c853 0%, #00e676 100%);
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 10px;
+            display: inline-block;
+            box-shadow: 0 5px 15px rgba(0, 200, 83, 0.4);
+        }
+        
+        /* KPI Cards Row */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .kpi-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .kpi-card .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 24px;
+        }
+        
+        .kpi-card.blue .icon { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); }
+        .kpi-card.green .icon { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); }
+        .kpi-card.orange .icon { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); }
+        .kpi-card.purple .icon { background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); }
+        
+        .kpi-card .value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #003366;
+            margin-bottom: 5px;
+        }
+        
+        .kpi-card .label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .kpi-card .change {
+            font-size: 13px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        
+        .kpi-card .change.positive {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .kpi-card .change.negative {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .chart-card h3 {
+            color: #003366;
+            margin-bottom: 20px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .chart-card h3::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #003366, #0066cc);
+            border-radius: 2px;
+        }
+        
+        /* Comparison Cards */
+        .comparison-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .comparison-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .comparison-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+        }
+        
+        .comparison-card.red::before { background: linear-gradient(90deg, #ef5350, #f44336); }
+        .comparison-card.yellow::before { background: linear-gradient(90deg, #ffca28, #ffc107); }
+        .comparison-card.green::before { background: linear-gradient(90deg, #66bb6a, #4caf50); }
+        
+        .comparison-card .year {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .comparison-card .big-number {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .comparison-card.red .big-number { color: #c62828; }
+        .comparison-card.yellow .big-number { color: #f57f17; }
+        .comparison-card.green .big-number { color: #2e7d32; }
+        
+        .comparison-card .unit {
+            font-size: 14px;
+            color: #888;
+        }
+        
+        .comparison-card .subtitle {
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+        }
+        
+        /* Achievement Banner */
+        .achievement-banner {
+            background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 50%, #43a047 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(46, 125, 50, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .achievement-banner::before {
+            content: '🎉';
+            position: absolute;
+            font-size: 100px;
+            opacity: 0.1;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .achievement-banner::after {
+            content: '🏆';
+            position: absolute;
+            font-size: 100px;
+            opacity: 0.1;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .achievement-banner h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+        
+        .achievement-banner .main-achievement {
+            font-size: 56px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .achievement-banner .description {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .data-table th {
+            background: linear-gradient(135deg, #003366, #004d99);
+            color: white;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        
+        .data-table th:first-child {
+            border-radius: 8px 0 0 0;
+        }
+        
+        .data-table th:last-child {
+            border-radius: 0 8px 0 0;
+        }
+        
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .data-table tr:last-child td:first-child {
+            border-radius: 0 0 0 8px;
+        }
+        
+        .data-table tr:last-child td:last-child {
+            border-radius: 0 0 8px 0;
+        }
+        
+        .highlight-row {
+            background: #e8f5e9 !important;
+            font-weight: 600;
+        }
+        
+        .highlight-row td {
+            color: #2e7d32;
+        }
+        
+        /* Progress Bars */
+        .progress-item {
+            margin-bottom: 20px;
+        }
+        
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1s ease;
+        }
+        
+        .progress-fill.green { background: linear-gradient(90deg, #66bb6a, #4caf50); }
+        .progress-fill.blue { background: linear-gradient(90deg, #42a5f5, #2196f3); }
+        .progress-fill.orange { background: linear-gradient(90deg, #ffa726, #ff9800); }
+        
+        /* Team Section */
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .team-member {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .team-member .avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #003366, #0066cc);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin: 0 auto 10px;
+            font-size: 18px;
+        }
+        
+        .team-member .name {
+            font-weight: 600;
+            font-size: 13px;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        
+        .team-member .role {
+            font-size: 11px;
+            color: #666;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 13px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+            .content-grid { grid-template-columns: 1fr; }
+            .comparison-row { grid-template-columns: 1fr; }
+            .team-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media (max-width: 768px) {
+            .header { flex-direction: column; text-align: center; }
+            .header-right { margin-top: 15px; }
+            .kpi-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>🏥 Ultrasound OPD Center Dashboard</h1>
+                <p>Madinah Health Cluster | Wait Time Improvement Analysis</p>
+            </div>
+            <div class="header-right">
+                <div class="date">Report Period: Dec 2025 - Jan 2026</div>
+                <div class="improvement-badge">↑ 95% Improvement</div>
+            </div>
+        </div>
+        
+        <!-- Achievement Banner -->
+        <div class="achievement-banner">
+            <h2>🎯 MAJOR ACHIEVEMENT</h2>
+            <div class="main-achievement">120 → 3 days</div>
+            <div class="description">Median wait time reduced by 97% | From ~4 months to same week service</div>
+        </div>
+        
+        <!-- KPI Cards -->
+        <div class="kpi-row">
+            <div class="kpi-card blue">
+                <div class="icon">📊</div>
+                <div class="value">1,025</div>
+                <div class="label">Total Appointments Analyzed</div>
+                <div class="change positive">OPD1 + OPD2 Combined</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="icon">⚡</div>
+                <div class="value">4.8</div>
+                <div class="label">Avg Wait (Jan 2026 Orders)</div>
+                <div class="change positive">↓ 88.4 days from 2025</div>
+            </div>
+            <div class="kpi-card orange">
+                <div class="icon">📈</div>
+                <div class="value">74.6%</div>
+                <div class="label">Within 1 Week (Jan 2026)</div>
+                <div class="change positive">↑ from 10.7% in 2025</div>
+            </div>
+            <div class="kpi-card purple">
+                <div class="icon">👥</div>
+                <div class="value">4</div>
+                <div class="label">Active Technologists</div>
+                <div class="change positive">↑ from 2 in 2025</div>
+            </div>
+        </div>
+        
+        <!-- Comparison Cards -->
+        <div class="comparison-row">
+            <div class="comparison-card red">
+                <div class="year">2024 Orders (Old Backlog)</div>
+                <div class="big-number">451</div>
+                <div class="unit">days average wait</div>
+                <div class="subtitle">4 patients • Over 1 year wait</div>
+            </div>
+            <div class="comparison-card yellow">
+                <div class="year">2025 Orders (Recent Backlog)</div>
+                <div class="big-number">93</div>
+                <div class="unit">days average wait</div>
+                <div class="subtitle">765 patients • ~3 months wait</div>
+            </div>
+            <div class="comparison-card green">
+                <div class="year">Jan 2026 Orders (New)</div>
+                <div class="big-number">5</div>
+                <div class="unit">days average wait</div>
+                <div class="subtitle">256 patients • Same week service</div>
+            </div>
+        </div>
+        
+        <!-- Charts Row -->
+        <div class="content-grid">
+            <div class="chart-card">
+                <h3>Monthly Wait Time Trend</h3>
+                <canvas id="trendChart" height="120"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Wait Time Distribution</h3>
+                <canvas id="distributionChart" height="240"></canvas>
+            </div>
+        </div>
+        
+        <!-- Second Row -->
+        <div class="content-grid">
+            <div class="chart-card">
+                <h3>Monthly Statistics</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Orders</th>
+                            <th>Avg Wait</th>
+                            <th>Median Wait</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Jul 2025</td>
+                            <td>80</td>
+                            <td>139.6 days</td>
+                            <td>133.1 days</td>
+                        </tr>
+                        <tr>
+                            <td>Aug 2025</td>
+                            <td>153</td>
+                            <td>129.5 days</td>
+                            <td>131.9 days</td>
+                        </tr>
+                        <tr>
+                            <td>Sep 2025</td>
+                            <td>171</td>
+                            <td>124.2 days</td>
+                            <td>127.0 days</td>
+                        </tr>
+                        <tr>
+                            <td>Oct 2025</td>
+                            <td>59</td>
+                            <td>71.3 days</td>
+                            <td>71.0 days</td>
+                        </tr>
+                        <tr>
+                            <td>Nov 2025</td>
+                            <td>99</td>
+                            <td>45.7 days</td>
+                            <td>49.1 days</td>
+                        </tr>
+                        <tr>
+                            <td>Dec 2025</td>
+                            <td>169</td>
+                            <td>13.1 days</td>
+                            <td>7.9 days</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td>Jan 2026</td>
+                            <td>256</td>
+                            <td>4.8 days</td>
+                            <td>3.2 days</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="chart-card">
+                <h3>Performance Improvements</h3>
+                <div class="progress-item">
+                    <div class="progress-label">
+                        <span>Within 1 Week Rate</span>
+                        <span>74.6%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill green" style="width: 74.6%"></div>
+                    </div>
+                </div>
+                <div class="progress-item">
+                    <div class="progress-label">
+                        <span>Same/Next Day Rate</span>
+                        <span>17.6%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill blue" style="width: 17.6%"></div>
+                    </div>
+                </div>
+                <div class="progress-item">
+                    <div class="progress-label">
+                        <span>Wait Time Reduction</span>
+                        <span>95%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill green" style="width: 95%"></div>
+                    </div>
+                </div>
+                <div class="progress-item">
+                    <div class="progress-label">
+                        <span>Backlog Cleared</span>
+                        <span>100%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill green" style="width: 100%"></div>
+                    </div>
+                </div>
+                
+                <h3 style="margin-top: 30px;">Team</h3>
+                <div class="team-grid">
+                    <div class="team-member">
+                        <div class="avatar">MA</div>
+                        <div class="name">Dr. Mostafa Ahmed</div>
+                        <div class="role">Registrar</div>
+                    </div>
+                    <div class="team-member">
+                        <div class="avatar">DK</div>
+                        <div class="name">Danah Khalid</div>
+                        <div class="role">Technologist</div>
+                    </div>
+                    <div class="team-member">
+                        <div class="avatar">HO</div>
+                        <div class="name">Heba Osamah</div>
+                        <div class="role">Technologist</div>
+                    </div>
+                    <div class="team-member">
+                        <div class="avatar">RS</div>
+                        <div class="name">Renad Sameer</div>
+                        <div class="role">Technologist</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            Ultrasound OPD Center (OPD1 + OPD2) | Madinah Health Cluster | Dashboard Generated: January 2026
+        </div>
+    </div>
+    
+    <script>
+        // Monthly Trend Chart
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jul 2025', 'Aug 2025', 'Sep 2025', 'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026'],
+                datasets: [{
+                    label: 'Average Wait (days)',
+                    data: [139.6, 129.5, 124.2, 71.3, 45.7, 13.1, 4.8],
+                    borderColor: '#003366',
+                    backgroundColor: 'rgba(0, 51, 102, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#003366',
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }, {
+                    label: 'Order Count',
+                    data: [80, 153, 171, 59, 99, 169, 256],
+                    borderColor: '#4caf50',
+                    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0.4,
+                    pointBackgroundColor: '#4caf50',
+                    pointRadius: 5,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Wait Time (days)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Order Count'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        },
+                    }
+                }
+            }
+        });
+        
+        // Distribution Chart
+        const distCtx = document.getElementById('distributionChart').getContext('2d');
+        new Chart(distCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['0-1 days', '2-7 days', '8-30 days', '31+ days'],
+                datasets: [{
+                    label: 'Jan 2026',
+                    data: [17.6, 57.0, 25.4, 0],
+                    backgroundColor: [
+                        '#1b5e20',
+                        '#4caf50',
+                        '#81c784',
+                        '#c8e6c9'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    title: {
+                        display: true,
+                        text: 'Jan 2026 Orders Distribution'
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
